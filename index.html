@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0B1220" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!--app-head-->
+    <style>
+      /* Critical: branded loader, rendered before any JS so it causes no layout shift */
+      #df-loader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0B1220;transition:opacity .45s ease,visibility .45s ease}
+      #df-loader.done{opacity:0;visibility:hidden;pointer-events:none}
+      #df-loader .l-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+      #df-loader .l-brand{display:flex;align-items:center;gap:12px;color:#fff;font:700 26px/1 Inter,system-ui,sans-serif;letter-spacing:-.035em}
+      #df-loader .l-mark{animation:l-pop .9s cubic-bezier(.2,.8,.2,1) both}
+      #df-loader .l-bar{width:120px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
+      #df-loader .l-bar i{display:block;height:100%;width:40%;background:#3B82F6;border-radius:2px;animation:l-slide 1s cubic-bezier(.5,0,.2,1) infinite}
+      @keyframes l-pop{0%{transform:scale(.6) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+      @keyframes l-slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+      @media (prefers-reduced-motion:reduce){#df-loader .l-mark,#df-loader .l-bar i{animation:none}}
+    </style>
+    <noscript><style>#df-loader{display:none!important}</style></noscript>
+    <script>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var seen = false;
+        try { seen = sessionStorage.getItem('df_loaded') === '1'; } catch (e) {}
+        var start = Date.now();
+        var min = seen ? 0 : 550; // no artificial delay beyond a short brand moment, skipped on repeat visits
+        var finished = false;
+        function finish() {
+          if (finished) return; finished = true;
+          var l = document.getElementById('df-loader');
+          d.classList.add('loaded');
+          if (l) { l.classList.add('done'); setTimeout(function () { l.parentNode && l.parentNode.removeChild(l); }, 600); }
+          try { sessionStorage.setItem('df_loaded', '1'); } catch (e) {}
+        }
+        function ready() { setTimeout(finish, Math.max(0, min - (Date.now() - start))); }
+        if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
+        setTimeout(finish, 2500); // hard ceiling: never block content
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="df-loader" role="status" aria-label="Loading DistroFusion">
+      <div class="l-wrap"><div class="l-brand"><svg class="l-mark" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6b9bff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-9"/><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z"/></svg>DistroFusion</div><div class="l-bar"><i></i></div></div>
+    </div>
+    <div id="root"><!--app-html--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
