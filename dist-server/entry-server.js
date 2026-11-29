@@ -5030,6 +5030,9 @@ const domAnimation = {
   ...animations,
   ...gestureAnimations
 };
+function useMotionValueEvent(value, event, callback) {
+  useInsertionEffect(() => value.on(event, callback), [value, event, callback]);
+}
 function observeTimeline(update, timeline) {
   let prevProgress;
   const onFrame = () => {
@@ -7110,6 +7113,15 @@ function useReveal(delay = 0) {
           if (e.isIntersecting) {
             el.classList.add("reveal-in");
             io.disconnect();
+            const settle = () => {
+              el.classList.remove("reveal-pending", "reveal-in");
+              el.removeEventListener("animationend", onEnd);
+            };
+            const onEnd = (ev) => {
+              if (ev.target === el && ev.animationName === "reveal") settle();
+            };
+            el.addEventListener("animationend", onEnd);
+            window.setTimeout(settle, 2e3);
           }
         }
       },
@@ -7212,6 +7224,44 @@ function Parallax({ children, distance = 40, className = "" }) {
   const y = useTransform(scrollYProgress, [0, 1], [distance, -distance]);
   return /* @__PURE__ */ jsx(m.div, { ref, className, style: reduce ? void 0 : { y }, "aria-hidden": children ? void 0 : true, children });
 }
+function Ticker({ value }) {
+  const ref = useRef(null);
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    const target = Number(value.replace(/,/g, ""));
+    if (!el || !Number.isFinite(target) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    let timer = 0;
+    el.textContent = "0";
+    const wait = document.documentElement.classList.contains("loaded") ? 150 : 700;
+    timer = window.setTimeout(() => {
+      const t0 = performance.now();
+      const tick = (t) => {
+        const p = Math.min(1, (t - t0) / 1500);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = p < 1 ? Math.round(target * eased).toLocaleString("en-US") : value;
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, wait);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      el.textContent = value;
+    };
+  }, [value]);
+  return /* @__PURE__ */ jsx("strong", { ref, children: value });
+}
+function SplitWords({ text, accent = false, start = 0 }) {
+  const words = text.trim().split(/\s+/);
+  return /* @__PURE__ */ jsxs(Fragment, { children: [
+    words.map((w, i2) => /* @__PURE__ */ jsxs("span", { children: [
+      /* @__PURE__ */ jsx("span", { className: `w ${accent ? "accent-text" : ""}`, style: { "--w": start + i2 }, children: w }),
+      i2 < words.length - 1 ? " " : ""
+    ] }, i2)),
+    " "
+  ] });
+}
 const DIMS = { "built-around-real-operations": [1280, 698] };
 function Picture({ name, alt, className = "", priority = false, sizes = "(min-width: 1024px) 560px, 92vw" }) {
   const [w, h] = DIMS[name] ?? [1280, 896];
@@ -7254,28 +7304,110 @@ function WaveField({ className = "" }) {
     /* @__PURE__ */ jsx("path", { d: "M0 455 C 300 410 520 505 820 460 S 1220 410 1440 450 V520 H0Z", fill: "#0B1220", fillOpacity: ".55" })
   ] });
 }
-function WaveDivider({ color: color2, flip = false }) {
+function WaveDivider({ color: color2, flip = false, tint = "#2563EB", deep = "#1E3A8A" }) {
   return /* @__PURE__ */ jsx("div", { className: `wave-divider ${flip ? "is-flip" : ""}`, style: { color: color2 }, "aria-hidden": "true", children: /* @__PURE__ */ jsxs("svg", { viewBox: "0 0 1440 90", preserveAspectRatio: "none", focusable: "false", children: [
-    /* @__PURE__ */ jsx("path", { d: "M0 52 C 240 8 480 96 760 54 S 1220 6 1440 44 V90 H0Z", fill: "currentColor", fillOpacity: ".35" }),
-    /* @__PURE__ */ jsx("path", { d: "M0 66 C 280 28 520 100 800 68 S 1200 30 1440 62 V90 H0Z", fill: "currentColor", fillOpacity: ".6" }),
+    /* @__PURE__ */ jsx("path", { d: "M0 52 C 240 8 480 96 760 54 S 1220 6 1440 44 V90 H0Z", fill: tint, fillOpacity: ".28" }),
+    /* @__PURE__ */ jsx("path", { d: "M0 66 C 280 28 520 100 800 68 S 1200 30 1440 62 V90 H0Z", fill: deep, fillOpacity: ".55" }),
     /* @__PURE__ */ jsx("path", { d: "M0 78 C 300 56 560 94 840 78 S 1220 58 1440 76 V90 H0Z", fill: "currentColor" })
   ] }) });
+}
+function Marquee({ items }) {
+  const row = (k) => /* @__PURE__ */ jsx("ul", { className: "marquee-row", children: items.map((t) => /* @__PURE__ */ jsxs("li", { children: [
+    /* @__PURE__ */ jsx("span", { className: "marquee-dot" }),
+    t
+  ] }, t + k)) }, k);
+  return /* @__PURE__ */ jsx("div", { className: "marquee", "aria-hidden": "true", children: /* @__PURE__ */ jsxs("div", { className: "marquee-track", children: [
+    row("a"),
+    row("b")
+  ] }) });
+}
+const BLOB_A = "M421 77C486 124 520 221 481 300C442 379 330 436 238 424C146 412 74 331 78 243C82 155 162 59 252 38C318 23 356 30 421 77Z";
+const BLOB_B = "M437 108C492 171 489 267 437 337C385 407 285 451 202 417C119 383 52 271 85 189C118 107 220 53 305 52C390 51 382 45 437 108Z";
+function MorphBlob({ className = "" }) {
+  const [animate, setAnimate] = useState(false);
+  useEffect(() => {
+    setAnimate(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  return /* @__PURE__ */ jsxs("svg", { className: `morph-blob ${className}`, viewBox: "0 0 520 480", "aria-hidden": "true", focusable: "false", children: [
+    /* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("linearGradient", { id: "mb-g", x1: "0", y1: "0", x2: "1", y2: "1", children: [
+      /* @__PURE__ */ jsx("stop", { offset: "0", stopColor: "#3B82F6", stopOpacity: ".38" }),
+      /* @__PURE__ */ jsx("stop", { offset: "1", stopColor: "#FF3C00", stopOpacity: ".16" })
+    ] }) }),
+    /* @__PURE__ */ jsx("path", { d: BLOB_A, fill: "url(#mb-g)", children: animate && /* @__PURE__ */ jsx("animate", { attributeName: "d", dur: "14s", repeatCount: "indefinite", values: `${BLOB_A};${BLOB_B};${BLOB_A}`, calcMode: "spline", keySplines: ".4 0 .6 1;.4 0 .6 1" }) })
+  ] });
+}
+function ClipReveal({ children, className = "" }) {
+  const reduce = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 95%", "start 45%"] });
+  const clipPath = useTransform(scrollYProgress, [0, 1], ["inset(7% 6% 7% 6% round 30px)", "inset(0% 0% 0% 0% round 24px)"]);
+  return /* @__PURE__ */ jsx(m.div, { ref, className, style: reduce || !mounted ? void 0 : { clipPath }, children });
+}
+function IntegrationBeam({ items }) {
+  const H = 330;
+  const left = items.slice(0, 4);
+  const right = items.slice(4);
+  const ys = [45, 125, 205, 285];
+  const node = (it, x, y, side) => {
+    const hubX = side === "l" ? 336 : 464;
+    const c1 = side === "l" ? x + 120 : x - 120;
+    const d = `M${side === "l" ? x + 100 : x - 100} ${y} C ${c1 + (side === "l" ? 30 : -30)} ${y}, ${hubX + (side === "l" ? -80 : 80)} 165, ${hubX} 165`;
+    return /* @__PURE__ */ jsxs("g", { children: [
+      /* @__PURE__ */ jsx("path", { d, className: it.available ? "beam-line is-base" : "beam-line", fill: "none" }),
+      it.available && /* @__PURE__ */ jsx("path", { d, className: "beam-line is-live", fill: "none", pathLength: 400 }),
+      /* @__PURE__ */ jsxs("g", { transform: `translate(${x - 100} ${y - 22})`, className: it.available ? "beam-node is-live" : "beam-node", children: [
+        /* @__PURE__ */ jsx("rect", { width: "200", height: "44", rx: "22" }),
+        /* @__PURE__ */ jsx("circle", { cx: "24", cy: "22", r: "5" }),
+        /* @__PURE__ */ jsx("text", { x: "42", y: "28", children: it.title })
+      ] })
+    ] }, it.title);
+  };
+  return /* @__PURE__ */ jsx("div", { className: "beam", "aria-hidden": "true", children: /* @__PURE__ */ jsxs("svg", { viewBox: `0 0 800 ${H}`, focusable: "false", children: [
+    /* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("linearGradient", { id: "beam-g", gradientUnits: "userSpaceOnUse", x1: "0", y1: "0", x2: "800", y2: "0", children: [
+      /* @__PURE__ */ jsx("stop", { offset: "0", stopColor: "#3B82F6", stopOpacity: "0" }),
+      /* @__PURE__ */ jsx("stop", { offset: ".5", stopColor: "#3B82F6" }),
+      /* @__PURE__ */ jsx("stop", { offset: "1", stopColor: "#FF3C00", stopOpacity: ".9" })
+    ] }) }),
+    left.map((it, n) => node(it, 122, ys[n], "l")),
+    right.map((it, n) => node(it, 678, ys[n], "r")),
+    /* @__PURE__ */ jsxs("g", { transform: "translate(400 165)", children: [
+      /* @__PURE__ */ jsx("circle", { r: "62", className: "beam-hub-ring" }),
+      /* @__PURE__ */ jsx("circle", { r: "46", className: "beam-hub" }),
+      /* @__PURE__ */ jsxs("g", { transform: "translate(-20 -20) scale(1.67)", stroke: "#fff", strokeWidth: "2.2", strokeLinecap: "round", strokeLinejoin: "round", fill: "none", children: [
+        /* @__PURE__ */ jsx("path", { d: "M12 22v-9" }),
+        /* @__PURE__ */ jsx("path", { d: "M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" }),
+        /* @__PURE__ */ jsx("path", { d: "M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z" })
+      ] })
+    ] })
+  ] }) });
+}
+function TraceRail({ children, className = "" }) {
+  const reduce = useReducedMotion();
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 70%", "end 60%"] });
+  const scaleY = useSpring(scrollYProgress, { stiffness: 120, damping: 28 });
+  return /* @__PURE__ */ jsxs("div", { ref, className: `trace ${className}`, children: [
+    /* @__PURE__ */ jsx("span", { className: "trace-rail", "aria-hidden": "true", children: /* @__PURE__ */ jsx(m.span, { className: "trace-fill", style: reduce ? { scaleY: 1 } : { scaleY } }) }),
+    children
+  ] });
 }
 function CtaBand({ title = CTA.title, text = CTA.text, primary, secondary }) {
   const p = primary ?? { label: CTA.demo, to: "/book-demo" };
   const s = secondary ?? { label: CTA.trial, to: "/start-free-trial" };
-  return /* @__PURE__ */ jsxs("section", { className: "cta-band", "aria-labelledby": "cta-title", children: [
+  return /* @__PURE__ */ jsx("section", { className: "cta-band", "aria-labelledby": "cta-title", children: /* @__PURE__ */ jsx("div", { className: "container", children: /* @__PURE__ */ jsxs(Reveal, { className: "cta-panel", children: [
     /* @__PURE__ */ jsx(WaveField, {}),
     /* @__PURE__ */ jsx("div", { className: "cta-glow", "aria-hidden": "true" }),
-    /* @__PURE__ */ jsx("div", { className: "container", children: /* @__PURE__ */ jsxs(Reveal, { className: "cta-inner", children: [
+    /* @__PURE__ */ jsxs("div", { className: "cta-inner", children: [
       /* @__PURE__ */ jsx("h2", { id: "cta-title", children: title }),
       /* @__PURE__ */ jsx("p", { children: text }),
       /* @__PURE__ */ jsxs("div", { className: "btn-row", children: [
         /* @__PURE__ */ jsx(Button, { to: p.to, variant: "light", size: "lg", arrow: true, children: p.label }),
         /* @__PURE__ */ jsx(Button, { to: s.to, variant: "outline-light", size: "lg", children: s.label })
       ] })
-    ] }) })
-  ] });
+    ] })
+  ] }) }) });
 }
 function PageHero({ title, text, children, dark = false, aside, className = "" }) {
   return /* @__PURE__ */ jsxs("header", { className: `page-hero ${dark ? "is-dark" : ""} ${aside ? "has-aside" : ""} ${className}`, children: [
@@ -7655,11 +7787,28 @@ function Spotlight() {
       const el = e.target.closest(".spot");
       if (!el) return;
       const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      el.style.setProperty("--mx", `${x}px`);
+      el.style.setProperty("--my", `${y}px`);
+      if (el.classList.contains("tilt-card")) {
+        el.style.setProperty("--ry", `${(x / r.width - 0.5) * 6}deg`);
+        el.style.setProperty("--rx", `${(0.5 - y / r.height) * 6}deg`);
+      }
+    };
+    const leave = (e) => {
+      const el = e.target.closest(".tilt-card");
+      if (el && !el.contains(e.relatedTarget)) {
+        el.style.removeProperty("--rx");
+        el.style.removeProperty("--ry");
+      }
     };
     document.addEventListener("pointermove", move, { passive: true });
-    return () => document.removeEventListener("pointermove", move);
+    document.addEventListener("pointerout", leave, { passive: true });
+    return () => {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerout", leave);
+    };
   }, []);
   return null;
 }
@@ -7727,7 +7876,7 @@ function DashboardPreview() {
       /* @__PURE__ */ jsxs("div", { className: "dash-main", children: [
         /* @__PURE__ */ jsx("ul", { className: "dash-stats", children: d.stats.map((s, i2) => /* @__PURE__ */ jsxs("li", { className: `dash-stat s${i2}`, children: [
           /* @__PURE__ */ jsx("span", { className: "dash-ico", "aria-hidden": "true" }),
-          /* @__PURE__ */ jsx("strong", { children: s.value }),
+          /* @__PURE__ */ jsx(Ticker, { value: s.value }),
           /* @__PURE__ */ jsx("span", { children: s.label })
         ] }, s.label)) }),
         /* @__PURE__ */ jsxs("div", { className: "dash-panel", "aria-hidden": "true", children: [
@@ -7762,11 +7911,23 @@ function PlanCards({ plans, showContact = false, cta = PRICING.cta, headingLevel
 const PROBLEM_ICONS = [PackageX, Timer, CalendarX2, EyeOff];
 const INDUSTRY_ICONS = [ShoppingBasket, Utensils, Ship, Beer, Package, ChefHat, Store, ShoppingBag];
 const i = (n) => ({ "--i": n });
+function Flow({ steps }) {
+  const ref = useRef(null);
+  const [done, setDone] = useState(0);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 55%"] });
+  useMotionValueEvent(scrollYProgress, "change", (p) => setDone(Math.round(p * steps.length)));
+  return /* @__PURE__ */ jsx("ol", { className: "flow", ref, children: steps.map((s, n) => /* @__PURE__ */ jsxs(Reveal, { as: "li", delay: n * 70, className: `flow-step ${n < done ? "is-done" : ""}`, children: [
+    /* @__PURE__ */ jsx("span", { className: "flow-node", children: n + 1 }),
+    /* @__PURE__ */ jsx("span", { className: "flow-label", children: s })
+  ] }, s)) });
+}
 function Home() {
   const plans = usePlans();
   const { modules, problems, workflow, industries, why, steps, integrations, pricing } = HOME;
   return /* @__PURE__ */ jsxs(Fragment, { children: [
-    /* @__PURE__ */ jsxs("section", { className: "hero", "aria-labelledby": "hero-title", children: [
+    /* @__PURE__ */ jsxs("section", { className: "hero spot", "aria-labelledby": "hero-title", children: [
+      /* @__PURE__ */ jsx("div", { className: "aurora", "aria-hidden": "true" }),
+      /* @__PURE__ */ jsx(MorphBlob, { className: "hero-morph" }),
       /* @__PURE__ */ jsx("div", { className: "hero-grid-bg", "aria-hidden": "true" }),
       /* @__PURE__ */ jsx(Parallax, { className: "hero-blob blob-a", distance: 60 }),
       /* @__PURE__ */ jsx(Parallax, { className: "hero-blob blob-b", distance: 30 }),
@@ -7776,9 +7937,9 @@ function Home() {
             /* @__PURE__ */ jsx("span", { className: "dot", "aria-hidden": "true" }),
             HOME.eyebrow
           ] }),
-          /* @__PURE__ */ jsxs("h1", { id: "hero-title", className: "enter", style: i(1), children: [
-            HOME.h1Lead,
-            /* @__PURE__ */ jsx("span", { className: "accent-text", children: HOME.h1Accent })
+          /* @__PURE__ */ jsxs("h1", { id: "hero-title", className: "split", children: [
+            /* @__PURE__ */ jsx(SplitWords, { text: HOME.h1Lead }),
+            /* @__PURE__ */ jsx(SplitWords, { text: HOME.h1Accent, accent: true, start: HOME.h1Lead.trim().split(/\s+/).length })
           ] }),
           /* @__PURE__ */ jsx("p", { className: "lead enter", style: i(2), children: HOME.lead }),
           /* @__PURE__ */ jsxs("div", { className: "btn-row enter", style: i(3), children: [
@@ -7792,6 +7953,7 @@ function Home() {
         ] })
       ] })
     ] }),
+    /* @__PURE__ */ jsx(Marquee, { items: modules.items.map((m2) => m2.title) }),
     /* @__PURE__ */ jsx("section", { className: "section section-soft", "aria-labelledby": "problems-title", children: /* @__PURE__ */ jsxs("div", { className: "container split-head", children: [
       /* @__PURE__ */ jsx("div", { className: "split-head-copy", children: /* @__PURE__ */ jsx(Reveal, { children: /* @__PURE__ */ jsx("h2", { id: "problems-title", className: "display", children: problems.title }) }) }),
       /* @__PURE__ */ jsx("ul", { className: "problem-grid", children: problems.items.map((p, n) => {
@@ -7803,18 +7965,15 @@ function Home() {
         ] }, p.title);
       }) })
     ] }) }),
-    /* @__PURE__ */ jsx(WaveDivider, { color: "var(--ink-900)", flip: true }),
+    /* @__PURE__ */ jsx(WaveDivider, { color: "var(--ink-900)" }),
     /* @__PURE__ */ jsxs("section", { className: "section section-dark workflow", "aria-labelledby": "workflow-title", children: [
       /* @__PURE__ */ jsx("div", { className: "dark-grid", "aria-hidden": "true" }),
       /* @__PURE__ */ jsxs("div", { className: "container", children: [
         /* @__PURE__ */ jsx(SectionHead, { dark: true, title: /* @__PURE__ */ jsx("span", { id: "workflow-title", children: workflow.title }), text: workflow.text }),
-        /* @__PURE__ */ jsx("ol", { className: "flow", children: workflow.steps.map((s, n) => /* @__PURE__ */ jsxs(Reveal, { as: "li", delay: n * 70, className: "flow-step", children: [
-          /* @__PURE__ */ jsx("span", { className: "flow-node", children: n + 1 }),
-          /* @__PURE__ */ jsx("span", { className: "flow-label", children: s })
-        ] }, s)) })
+        /* @__PURE__ */ jsx(Flow, { steps: workflow.steps })
       ] })
     ] }),
-    /* @__PURE__ */ jsx(WaveDivider, { color: "var(--ink-900)" }),
+    /* @__PURE__ */ jsx(WaveDivider, { color: "var(--ink-900)", flip: true }),
     /* @__PURE__ */ jsx("section", { className: "section", "aria-labelledby": "modules-title", children: /* @__PURE__ */ jsxs("div", { className: "container", children: [
       /* @__PURE__ */ jsx(SectionHead, { title: /* @__PURE__ */ jsx("span", { id: "modules-title", children: modules.title }), text: modules.text }),
       /* @__PURE__ */ jsx("div", { className: "bento", children: modules.items.map((m2, n) => {
@@ -7825,9 +7984,9 @@ function Home() {
           {
             as: "article",
             delay: n % 4 * 70,
-            className: `spot bento-card ${big ? "is-big" : ""} ${wide ? "is-wide" : ""}`,
+            className: `spot tilt-card bento-card ${big ? "is-big" : ""} ${wide ? "is-wide" : ""}`,
             children: [
-              (big || wide) && /* @__PURE__ */ jsx("div", { className: "bento-media", children: /* @__PURE__ */ jsx(Picture, { name: m2.img, alt: FEATURES.modules.find((f) => f.img === m2.img)?.imgAlt ?? m2.title, sizes: big ? "(min-width: 1024px) 520px, 92vw" : "(min-width: 1024px) 300px, 92vw" }) }),
+              /* @__PURE__ */ jsx("div", { className: "bento-media", children: /* @__PURE__ */ jsx(Picture, { name: m2.img, alt: FEATURES.modules.find((f) => f.img === m2.img)?.imgAlt ?? m2.title, sizes: big ? "(min-width: 1024px) 520px, 92vw" : "(min-width: 1024px) 300px, 92vw" }) }),
               /* @__PURE__ */ jsxs("div", { className: "bento-body", children: [
                 /* @__PURE__ */ jsx("span", { className: "icon-chip", children: /* @__PURE__ */ jsx(ModuleIcon, { name: m2.icon }) }),
                 /* @__PURE__ */ jsx("h3", { children: m2.title }),
@@ -7861,16 +8020,16 @@ function Home() {
       }) })
     ] }) }),
     /* @__PURE__ */ jsx("section", { className: "section", "aria-labelledby": "why-title", children: /* @__PURE__ */ jsxs("div", { className: "container why", children: [
-      /* @__PURE__ */ jsx("div", { className: "why-media", children: /* @__PURE__ */ jsx(Parallax, { distance: 18, children: /* @__PURE__ */ jsx("div", { className: "media-frame", children: /* @__PURE__ */ jsx(Picture, { name: "built-around-real-operations", alt: why.imageAlt, sizes: "(min-width: 1024px) 560px, 92vw" }) }) }) }),
+      /* @__PURE__ */ jsx("div", { className: "why-media", children: /* @__PURE__ */ jsx(Parallax, { distance: 18, children: /* @__PURE__ */ jsx(ClipReveal, { children: /* @__PURE__ */ jsx("div", { className: "media-frame", children: /* @__PURE__ */ jsx(Picture, { name: "built-around-real-operations", alt: why.imageAlt, sizes: "(min-width: 1024px) 560px, 92vw" }) }) }) }) }),
       /* @__PURE__ */ jsxs("div", { className: "why-copy", children: [
         /* @__PURE__ */ jsx(Reveal, { children: /* @__PURE__ */ jsx("h2", { id: "why-title", className: "display", children: why.title }) }),
-        /* @__PURE__ */ jsx("ul", { className: "why-list", children: why.items.map((w, n) => /* @__PURE__ */ jsxs(Reveal, { as: "li", delay: n * 80, className: "why-item", children: [
+        /* @__PURE__ */ jsx(TraceRail, { children: /* @__PURE__ */ jsx("ul", { className: "why-list", children: why.items.map((w, n) => /* @__PURE__ */ jsxs(Reveal, { as: "li", delay: n * 80, className: "why-item", children: [
           /* @__PURE__ */ jsx("span", { className: "why-n", "aria-hidden": "true", children: String(n + 1).padStart(2, "0") }),
           /* @__PURE__ */ jsxs("div", { children: [
             /* @__PURE__ */ jsx("h3", { children: w.title }),
             /* @__PURE__ */ jsx("p", { children: w.text })
           ] })
-        ] }, w.title)) })
+        ] }, w.title)) }) })
       ] })
     ] }) }),
     /* @__PURE__ */ jsx("section", { className: "section section-tint", "aria-labelledby": "steps-title", children: /* @__PURE__ */ jsxs("div", { className: "container", children: [
@@ -7883,6 +8042,7 @@ function Home() {
     ] }) }),
     /* @__PURE__ */ jsx("section", { className: "section", "aria-labelledby": "integrations-title", children: /* @__PURE__ */ jsxs("div", { className: "container", children: [
       /* @__PURE__ */ jsx(SectionHead, { title: /* @__PURE__ */ jsx("span", { id: "integrations-title", children: integrations.title }), text: integrations.text }),
+      /* @__PURE__ */ jsx(Reveal, { children: /* @__PURE__ */ jsx(IntegrationBeam, { items: integrations.items }) }),
       /* @__PURE__ */ jsx("ul", { className: "int-grid", children: integrations.items.map((it, n) => {
         const Icon2 = INTEGRATION_ICONS[it.key];
         return /* @__PURE__ */ jsxs(Reveal, { as: "li", delay: n % 4 * 60, className: `int ${it.available ? "is-on" : ""}`, children: [
@@ -7961,7 +8121,7 @@ function Solutions() {
     ),
     /* @__PURE__ */ jsx("section", { className: "section", children: /* @__PURE__ */ jsx("div", { className: "container", children: /* @__PURE__ */ jsx("ul", { className: "sol-grid", children: SOLUTIONS.items.map((it, n) => {
       const Icon2 = ICONS$1[n];
-      return /* @__PURE__ */ jsxs(Reveal, { as: "li", delay: n % 4 * 70, className: "spot sol-card", children: [
+      return /* @__PURE__ */ jsxs(Reveal, { as: "li", delay: n % 4 * 70, className: "spot tilt-card sol-card", children: [
         /* @__PURE__ */ jsx("span", { className: "icon-chip", children: /* @__PURE__ */ jsx(Icon2, { size: 20, strokeWidth: 1.75, "aria-hidden": "true" }) }),
         /* @__PURE__ */ jsx("h2", { children: it.title }),
         /* @__PURE__ */ jsx("p", { children: it.text }),
@@ -8053,7 +8213,8 @@ function Pricing() {
   const [billing, setBilling] = useState("monthly");
   const [starter, growth, enterprise] = plans;
   return /* @__PURE__ */ jsxs(Fragment, { children: [
-    /* @__PURE__ */ jsx(PageHero, { title: PRICING.title, text: PRICING.text, className: "is-centered", children: /* @__PURE__ */ jsxs("div", { className: "toggle", role: "group", "aria-label": "Billing period", children: [
+    /* @__PURE__ */ jsx(PageHero, { title: PRICING.title, text: PRICING.text, className: "is-centered", children: /* @__PURE__ */ jsxs("div", { className: `toggle ${billing === "annual" ? "is-annual" : ""}`, role: "group", "aria-label": "Billing period", children: [
+      /* @__PURE__ */ jsx("span", { className: "toggle-thumb", "aria-hidden": "true" }),
       /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": billing === "monthly", onClick: () => setBilling("monthly"), children: PRICING.monthly }),
       /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": billing === "annual", onClick: () => setBilling("annual"), children: PRICING.annual })
     ] }) }),

@@ -1,4 +1,5 @@
 import { HOME } from '../content'
+import { Ticker } from './ui'
 
 /** Product dashboard preview. Only uses the labels/figures present on the original site; the chart shapes are purely decorative. */
 export function DashboardPreview() {
@@ -24,7 +25,7 @@ export function DashboardPreview() {
             {d.stats.map((s, i) => (
               <li key={s.label} className={`dash-stat s${i}`}>
                 <span className="dash-ico" aria-hidden="true" />
-                <strong>{s.value}</strong>
+                <Ticker value={s.value} />
                 <span>{s.label}</span>
               </li>
             ))}

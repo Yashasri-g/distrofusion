@@ -23,11 +23,22 @@ function Spotlight() {
       const el = (e.target as HTMLElement).closest<HTMLElement>('.spot')
       if (!el) return
       const r = el.getBoundingClientRect()
-      el.style.setProperty('--mx', `${e.clientX - r.left}px`)
-      el.style.setProperty('--my', `${e.clientY - r.top}px`)
+      const x = e.clientX - r.left
+      const y = e.clientY - r.top
+      el.style.setProperty('--mx', `${x}px`)
+      el.style.setProperty('--my', `${y}px`)
+      if (el.classList.contains('tilt-card')) {
+        el.style.setProperty('--ry', `${((x / r.width) - 0.5) * 6}deg`)
+        el.style.setProperty('--rx', `${(0.5 - (y / r.height)) * 6}deg`)
+      }
+    }
+    const leave = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('.tilt-card')
+      if (el && !el.contains(e.relatedTarget as Node | null)) { el.style.removeProperty('--rx'); el.style.removeProperty('--ry') }
     }
     document.addEventListener('pointermove', move, { passive: true })
-    return () => document.removeEventListener('pointermove', move)
+    document.addEventListener('pointerout', leave, { passive: true })
+    return () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerout', leave) }
   }, [])
   return null
 }

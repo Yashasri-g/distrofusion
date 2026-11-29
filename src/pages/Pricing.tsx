@@ -38,7 +38,8 @@ export default function Pricing() {
   return (
     <>
       <PageHero title={P.title} text={P.text} className="is-centered">
-        <div className="toggle" role="group" aria-label="Billing period">
+        <div className={`toggle ${billing === 'annual' ? 'is-annual' : ''}`} role="group" aria-label="Billing period">
+          <span className="toggle-thumb" aria-hidden="true" />
           <button type="button" aria-pressed={billing === 'monthly'} onClick={() => setBilling('monthly')}>{P.monthly}</button>
           <button type="button" aria-pressed={billing === 'annual'} onClick={() => setBilling('annual')}>{P.annual}</button>
         </div>

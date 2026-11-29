@@ -35,6 +35,11 @@ export function useReveal<T extends HTMLElement>(delay = 0) {
           if (e.isIntersecting) {
             el.classList.add('reveal-in')
             io.disconnect()
+            // Once the entrance has played, drop the state classes so hover/tilt transforms are not overridden
+            const settle = () => { el.classList.remove('reveal-pending', 'reveal-in'); el.removeEventListener('animationend', onEnd) }
+            const onEnd = (ev: AnimationEvent) => { if (ev.target === el && ev.animationName === 'reveal') settle() }
+            el.addEventListener('animationend', onEnd)
+            window.setTimeout(settle, 2000)
           }
         }
       },

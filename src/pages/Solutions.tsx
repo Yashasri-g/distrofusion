@@ -18,7 +18,7 @@ export default function Solutions() {
             {S.items.map((it, n) => {
               const Icon = ICONS[n]
               return (
-                <Reveal as="li" key={it.title} delay={(n % 4) * 70} className="spot sol-card">
+                <Reveal as="li" key={it.title} delay={(n % 4) * 70} className="spot tilt-card sol-card">
                   <span className="icon-chip"><Icon size={20} strokeWidth={1.75} aria-hidden="true" /></span>
                   <h2>{it.title}</h2>
                   <p>{it.text}</p>

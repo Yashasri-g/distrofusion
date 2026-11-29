@@ -1,8 +1,9 @@
-import type { CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { useMotionValueEvent, useScroll } from 'motion/react'
 import { Beer, CalendarX2, ChefHat, EyeOff, Package, PackageX, Ship, ShoppingBag, ShoppingBasket, Store, Timer, Utensils, ArrowUpRight } from 'lucide-react'
 import { CTA, FEATURES, HOME } from '../content'
 import { usePlans } from '../lib/hooks'
-import { AppLink, Button, CtaBand, WaveDivider, INTEGRATION_ICONS, ModuleIcon, Parallax, Picture, Reveal, SectionHead, Tilt } from '../components/ui'
+import { AppLink, Button, ClipReveal, CtaBand, IntegrationBeam, Marquee, MorphBlob, WaveDivider, INTEGRATION_ICONS, ModuleIcon, Parallax, Picture, Reveal, SectionHead, SplitWords, Tilt, TraceRail } from '../components/ui'
 import { DashboardPreview } from '../components/Dashboard'
 import { PlanCards } from '../components/Plans'
 import { Link } from 'react-router-dom'
@@ -11,6 +12,24 @@ const PROBLEM_ICONS = [PackageX, Timer, CalendarX2, EyeOff]
 const INDUSTRY_ICONS = [ShoppingBasket, Utensils, Ship, Beer, Package, ChefHat, Store, ShoppingBag]
 const i = (n: number) => ({ '--i': n }) as CSSProperties
 
+/** Workflow steps that light up in sequence as you scroll through them (Motion useScroll). */
+function Flow({ steps }: { steps: string[] }) {
+  const ref = useRef<HTMLOListElement>(null)
+  const [done, setDone] = useState(0)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 80%', 'end 55%'] })
+  useMotionValueEvent(scrollYProgress, 'change', (p) => setDone(Math.round(p * steps.length)))
+  return (
+    <ol className="flow" ref={ref}>
+      {steps.map((s, n) => (
+        <Reveal as="li" key={s} delay={n * 70} className={`flow-step ${n < done ? 'is-done' : ''}`}>
+          <span className="flow-node">{n + 1}</span>
+          <span className="flow-label">{s}</span>
+        </Reveal>
+      ))}
+    </ol>
+  )
+}
+
 export default function Home() {
   const plans = usePlans()
   const { modules, problems, workflow, industries, why, steps, integrations, pricing } = HOME
@@ -18,16 +37,18 @@ export default function Home() {
   return (
     <>
       {/* HERO */}
-      <section className="hero" aria-labelledby="hero-title">
+      <section className="hero spot" aria-labelledby="hero-title">
+        <div className="aurora" aria-hidden="true" />
+        <MorphBlob className="hero-morph" />
         <div className="hero-grid-bg" aria-hidden="true" />
         <Parallax className="hero-blob blob-a" distance={60} />
         <Parallax className="hero-blob blob-b" distance={30} />
         <div className="container hero-inner">
           <div className="hero-copy">
             <p className="eyebrow-pill enter" style={i(0)}><span className="dot" aria-hidden="true" />{HOME.eyebrow}</p>
-            <h1 id="hero-title" className="enter" style={i(1)}>
-              {HOME.h1Lead}
-              <span className="accent-text">{HOME.h1Accent}</span>
+            <h1 id="hero-title" className="split">
+              <SplitWords text={HOME.h1Lead} />
+              <SplitWords text={HOME.h1Accent} accent start={HOME.h1Lead.trim().split(/\s+/).length} />
             </h1>
             <p className="lead enter" style={i(2)}>{HOME.lead}</p>
             <div className="btn-row enter" style={i(3)}>
@@ -45,6 +66,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Marquee items={modules.items.map((m) => m.title)} />
 
       {/* PROBLEMS */}
       <section className="section section-soft" aria-labelledby="problems-title">
@@ -68,23 +91,16 @@ export default function Home() {
       </section>
 
       {/* WORKFLOW */}
-      <WaveDivider color="var(--ink-900)" flip />
+      <WaveDivider color="var(--ink-900)" />
       <section className="section section-dark workflow" aria-labelledby="workflow-title">
         <div className="dark-grid" aria-hidden="true" />
         <div className="container">
           <SectionHead dark title={<span id="workflow-title">{workflow.title}</span>} text={workflow.text} />
-          <ol className="flow">
-            {workflow.steps.map((s, n) => (
-              <Reveal as="li" key={s} delay={n * 70} className="flow-step">
-                <span className="flow-node">{n + 1}</span>
-                <span className="flow-label">{s}</span>
-              </Reveal>
-            ))}
-          </ol>
+          <Flow steps={workflow.steps} />
         </div>
       </section>
 
-      <WaveDivider color="var(--ink-900)" />
+      <WaveDivider color="var(--ink-900)" flip />
 
       {/* MODULES (bento) */}
       <section className="section" aria-labelledby="modules-title">
@@ -99,13 +115,11 @@ export default function Home() {
                   as="article"
                   key={m.title}
                   delay={(n % 4) * 70}
-                  className={`spot bento-card ${big ? 'is-big' : ''} ${wide ? 'is-wide' : ''}`}
+                  className={`spot tilt-card bento-card ${big ? 'is-big' : ''} ${wide ? 'is-wide' : ''}`}
                 >
-                  {(big || wide) && (
-                    <div className="bento-media">
-                      <Picture name={m.img} alt={FEATURES.modules.find((f) => f.img === m.img)?.imgAlt ?? m.title} sizes={big ? '(min-width: 1024px) 520px, 92vw' : '(min-width: 1024px) 300px, 92vw'} />
-                    </div>
-                  )}
+                  <div className="bento-media">
+                    <Picture name={m.img} alt={FEATURES.modules.find((f) => f.img === m.img)?.imgAlt ?? m.title} sizes={big ? '(min-width: 1024px) 520px, 92vw' : '(min-width: 1024px) 300px, 92vw'} />
+                  </div>
                   <div className="bento-body">
                     <span className="icon-chip"><ModuleIcon name={m.icon} /></span>
                     <h3>{m.title}</h3>
@@ -149,13 +163,16 @@ export default function Home() {
         <div className="container why">
           <div className="why-media">
             <Parallax distance={18}>
-              <div className="media-frame">
-                <Picture name="built-around-real-operations" alt={why.imageAlt} sizes="(min-width: 1024px) 560px, 92vw" />
-              </div>
+              <ClipReveal>
+                <div className="media-frame">
+                  <Picture name="built-around-real-operations" alt={why.imageAlt} sizes="(min-width: 1024px) 560px, 92vw" />
+                </div>
+              </ClipReveal>
             </Parallax>
           </div>
           <div className="why-copy">
             <Reveal><h2 id="why-title" className="display">{why.title}</h2></Reveal>
+            <TraceRail>
             <ul className="why-list">
               {why.items.map((w, n) => (
                 <Reveal as="li" key={w.title} delay={n * 80} className="why-item">
@@ -167,6 +184,7 @@ export default function Home() {
                 </Reveal>
               ))}
             </ul>
+            </TraceRail>
           </div>
         </div>
       </section>
@@ -191,6 +209,7 @@ export default function Home() {
       <section className="section" aria-labelledby="integrations-title">
         <div className="container">
           <SectionHead title={<span id="integrations-title">{integrations.title}</span>} text={integrations.text} />
+          <Reveal><IntegrationBeam items={integrations.items} /></Reveal>
           <ul className="int-grid">
             {integrations.items.map((it, n) => {
               const Icon = INTEGRATION_ICONS[it.key]

@@ -1,4 +1,4 @@
-import { createElement, useRef, type ElementType, type ReactNode, type PointerEvent, type CSSProperties } from 'react'
+import { createElement, useEffect, useRef, useState, type ElementType, type ReactNode, type PointerEvent, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { m, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import {
@@ -7,7 +7,7 @@ import {
   Plug, type LucideIcon,
 } from 'lucide-react'
 import { CTA, type IconName } from '../content'
-import { useReveal } from '../lib/hooks'
+import { useIsoLayoutEffect, useReveal } from '../lib/hooks'
 
 /* ───────── Icons ───────── */
 export const MODULE_ICONS: Record<IconName, LucideIcon> = {
@@ -127,6 +127,48 @@ export function Parallax({ children, distance = 40, className = '' }: { children
   )
 }
 
+/** Number ticker (Magic UI-style): counts up to the real value; markup always contains the final figure. */
+export function Ticker({ value }: { value: string }) {
+  const ref = useRef<HTMLElement>(null)
+  useIsoLayoutEffect(() => {
+    const el = ref.current
+    const target = Number(value.replace(/,/g, ''))
+    if (!el || !Number.isFinite(target) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    let timer = 0
+    el.textContent = '0'
+    const wait = document.documentElement.classList.contains('loaded') ? 150 : 700
+    timer = window.setTimeout(() => {
+      const t0 = performance.now()
+      const tick = (t: number) => {
+        const p = Math.min(1, (t - t0) / 1500)
+        const eased = 1 - Math.pow(1 - p, 3)
+        el.textContent = p < 1 ? Math.round(target * eased).toLocaleString('en-US') : value
+        if (p < 1) raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+    }, wait)
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(raf); el.textContent = value }
+  }, [value])
+  return <strong ref={ref}>{value}</strong>
+}
+
+/** Word-by-word staggered entrance (React Bits SplitText-style). Text stays real, selectable and in order. */
+export function SplitWords({ text, accent = false, start = 0 }: { text: string; accent?: boolean; start?: number }) {
+  const words = text.trim().split(/\s+/)
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={i}>
+          <span className={`w ${accent ? 'accent-text' : ''}`} style={{ '--w': start + i } as CSSProperties}>{w}</span>
+          {i < words.length - 1 ? ' ' : ''}
+        </span>
+      ))}
+      {' '}
+    </>
+  )
+}
+
 /* ───────── Images ───────── */
 const DIMS: Record<string, [number, number]> = { 'built-around-real-operations': [1280, 698] }
 export function Picture({ name, alt, className = '', priority = false, sizes = '(min-width: 1024px) 560px, 92vw' }: {
@@ -183,14 +225,117 @@ export function WaveField({ className = '' }: { className?: string }) {
 }
 
 /** Layered-wave section divider in the style of Haikei's "layered waves" generator. Colour follows `color`. */
-export function WaveDivider({ color, flip = false }: { color: string; flip?: boolean }) {
+export function WaveDivider({ color, flip = false, tint = '#2563EB', deep = '#1E3A8A' }: { color: string; flip?: boolean; tint?: string; deep?: string }) {
   return (
     <div className={`wave-divider ${flip ? 'is-flip' : ''}`} style={{ color }} aria-hidden="true">
       <svg viewBox="0 0 1440 90" preserveAspectRatio="none" focusable="false">
-        <path d="M0 52 C 240 8 480 96 760 54 S 1220 6 1440 44 V90 H0Z" fill="currentColor" fillOpacity=".35" />
-        <path d="M0 66 C 280 28 520 100 800 68 S 1200 30 1440 62 V90 H0Z" fill="currentColor" fillOpacity=".6" />
+        <path d="M0 52 C 240 8 480 96 760 54 S 1220 6 1440 44 V90 H0Z" fill={tint} fillOpacity=".28" />
+        <path d="M0 66 C 280 28 520 100 800 68 S 1200 30 1440 62 V90 H0Z" fill={deep} fillOpacity=".55" />
         <path d="M0 78 C 300 56 560 94 840 78 S 1220 58 1440 76 V90 H0Z" fill="currentColor" />
       </svg>
+    </div>
+  )
+}
+
+/** Infinite marquee ticker (CSS only). Decorative duplicate of existing words; hidden from assistive tech. */
+export function Marquee({ items }: { items: string[] }) {
+  const row = (k: string) => (
+    <ul className="marquee-row" key={k}>
+      {items.map((t) => (<li key={t + k}><span className="marquee-dot" />{t}</li>))}
+    </ul>
+  )
+  return (
+    <div className="marquee" aria-hidden="true">
+      <div className="marquee-track">{row('a')}{row('b')}</div>
+    </div>
+  )
+}
+
+/** Organic blob that slowly morphs between two shapes (Blobmaker/Haikei-style path, SMIL animate). Static when reduced motion. */
+const BLOB_A = 'M421 77C486 124 520 221 481 300C442 379 330 436 238 424C146 412 74 331 78 243C82 155 162 59 252 38C318 23 356 30 421 77Z'
+const BLOB_B = 'M437 108C492 171 489 267 437 337C385 407 285 451 202 417C119 383 52 271 85 189C118 107 220 53 305 52C390 51 382 45 437 108Z'
+export function MorphBlob({ className = '' }: { className?: string }) {
+  const [animate, setAnimate] = useState(false)
+  useEffect(() => { setAnimate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches) }, [])
+  return (
+    <svg className={`morph-blob ${className}`} viewBox="0 0 520 480" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="mb-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3B82F6" stopOpacity=".38" />
+          <stop offset="1" stopColor="#FF3C00" stopOpacity=".16" />
+        </linearGradient>
+      </defs>
+      <path d={BLOB_A} fill="url(#mb-g)">
+        {animate && <animate attributeName="d" dur="14s" repeatCount="indefinite" values={`${BLOB_A};${BLOB_B};${BLOB_A}`} calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" />}
+      </path>
+    </svg>
+  )
+}
+
+/** Image that opens from an inset frame to full as it scrolls into view (Motion clip-path scroll reveal). */
+export function ClipReveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const reduce = useReducedMotion()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), []) // server/no-JS markup stays fully open
+  const ref = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 95%', 'start 45%'] })
+  const clipPath = useTransform(scrollYProgress, [0, 1], ['inset(7% 6% 7% 6% round 30px)', 'inset(0% 0% 0% 0% round 24px)'])
+  return <m.div ref={ref} className={className} style={reduce || !mounted ? undefined : { clipPath }}>{children}</m.div>
+}
+
+/** Hub-and-spoke diagram with animated beams (Magic UI "Animated Beam"-style). Uses only the existing integration names; decorative. */
+export function IntegrationBeam({ items }: { items: { title: string; available: boolean }[] }) {
+  const H = 330
+  const left = items.slice(0, 4)
+  const right = items.slice(4)
+  const ys = [45, 125, 205, 285]
+  const node = (it: { title: string; available: boolean }, x: number, y: number, side: 'l' | 'r') => {
+    const hubX = side === 'l' ? 336 : 464
+    const c1 = side === 'l' ? x + 120 : x - 120
+    const d = `M${side === 'l' ? x + 100 : x - 100} ${y} C ${c1 + (side === 'l' ? 30 : -30)} ${y}, ${hubX + (side === 'l' ? -80 : 80)} 165, ${hubX} 165`
+    return (
+      <g key={it.title}>
+        <path d={d} className={it.available ? 'beam-line is-base' : 'beam-line'} fill="none" />
+        {it.available && <path d={d} className="beam-line is-live" fill="none" pathLength={400} />}
+        <g transform={`translate(${x - 100} ${y - 22})`} className={it.available ? 'beam-node is-live' : 'beam-node'}>
+          <rect width="200" height="44" rx="22" />
+          <circle cx="24" cy="22" r="5" />
+          <text x="42" y="28">{it.title}</text>
+        </g>
+      </g>
+    )
+  }
+  return (
+    <div className="beam" aria-hidden="true">
+      <svg viewBox={`0 0 800 ${H}`} focusable="false">
+        <defs>
+          <linearGradient id="beam-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="800" y2="0"><stop offset="0" stopColor="#3B82F6" stopOpacity="0" /><stop offset=".5" stopColor="#3B82F6" /><stop offset="1" stopColor="#FF3C00" stopOpacity=".9" /></linearGradient>
+        </defs>
+        {left.map((it, n) => node(it, 122, ys[n], 'l'))}
+        {right.map((it, n) => node(it, 678, ys[n], 'r'))}
+        <g transform="translate(400 165)">
+          <circle r="62" className="beam-hub-ring" />
+          <circle r="46" className="beam-hub" />
+          <g transform="translate(-20 -20) scale(1.67)" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d="M12 22v-9" /><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" />
+            <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z" />
+          </g>
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+/** Scroll-linked rail that fills as you read down a list (Aceternity "Tracing Beam"-style). */
+export function TraceRail({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const reduce = useReducedMotion()
+  const ref = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 70%', 'end 60%'] })
+  const scaleY = useSpring(scrollYProgress, { stiffness: 120, damping: 28 })
+  return (
+    <div ref={ref} className={`trace ${className}`}>
+      <span className="trace-rail" aria-hidden="true"><m.span className="trace-fill" style={reduce ? { scaleY: 1 } : { scaleY }} /></span>
+      {children}
     </div>
   )
 }
@@ -204,15 +349,17 @@ export function CtaBand({ title = CTA.title, text = CTA.text, primary, secondary
   const s = secondary ?? { label: CTA.trial, to: '/start-free-trial' }
   return (
     <section className="cta-band" aria-labelledby="cta-title">
-      <WaveField />
-      <div className="cta-glow" aria-hidden="true" />
       <div className="container">
-        <Reveal className="cta-inner">
-          <h2 id="cta-title">{title}</h2>
-          <p>{text}</p>
-          <div className="btn-row">
-            <Button to={p.to} variant="light" size="lg" arrow>{p.label}</Button>
-            <Button to={s.to} variant="outline-light" size="lg">{s.label}</Button>
+        <Reveal className="cta-panel">
+          <WaveField />
+          <div className="cta-glow" aria-hidden="true" />
+          <div className="cta-inner">
+            <h2 id="cta-title">{title}</h2>
+            <p>{text}</p>
+            <div className="btn-row">
+              <Button to={p.to} variant="light" size="lg" arrow>{p.label}</Button>
+              <Button to={s.to} variant="outline-light" size="lg">{s.label}</Button>
+            </div>
           </div>
         </Reveal>
       </div>
