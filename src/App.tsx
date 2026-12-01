@@ -1,5 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
-import { LazyMotion, MotionConfig, domAnimation } from 'motion/react'
+import { LazyMotion, MotionConfig, domMax } from 'motion/react'
 import { Layout } from './components/Layout'
 import Home from './pages/Home'
 import Product from './pages/Product'
@@ -16,7 +16,7 @@ import NotFound from './pages/NotFound'
 
 export default function App() {
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domMax} strict>
     <MotionConfig reducedMotion="user">
       <Layout>
         <Routes>

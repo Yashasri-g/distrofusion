@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-server/
+qa/
+docs/review/before/
+docs/review/after/
+.agents/
+.claude/
+.env*
+.DS_Store

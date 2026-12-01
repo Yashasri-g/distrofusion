@@ -13,7 +13,7 @@ export function Footer() {
           <div className="footer-brand">
             <Logo light />
             <p>{FOOTER.blurb}</p>
-            <ul className="social" aria-label="Social media">
+            {FOOTER.social.length > 0 && <ul className="social" aria-label="Social media">
               {FOOTER.social.map((s) => {
                 const I = SOCIAL_ICONS[s.label as keyof typeof SOCIAL_ICONS]
                 return (
@@ -24,7 +24,7 @@ export function Footer() {
                   </li>
                 )
               })}
-            </ul>
+            </ul>}
           </div>
           {FOOTER.columns.map((col) => (
             <nav key={col.title} className="footer-col" aria-label={col.title}>
@@ -32,7 +32,7 @@ export function Footer() {
               <ul>
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    {l.to ? <AppLink to={l.to}>{l.label}</AppLink> : <span className="is-soon" aria-disabled="true">{l.label}<em>Soon</em></span>}
+                    {l.to ? <AppLink to={l.to}>{l.label}</AppLink> : <a href={l.href}>{l.label}</a>}
                   </li>
                 ))}
               </ul>

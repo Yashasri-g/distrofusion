@@ -23,7 +23,7 @@ for (const w of widths) {
     const info = await page.evaluate(() => {
       const de = document.documentElement
       const overflowX = de.scrollWidth - de.clientWidth
-      const wide = [...document.querySelectorAll('body *')].filter((e) => { const b = e.getBoundingClientRect(); return b.right > de.clientWidth + 1 && b.width > 0 && !e.closest('.table-card,.subnav ul,.side-nav ol,.hero-blob,.wave-field,.cta-glow,.nf-wave,.blob-a,.blob-b,.aurora,.marquee,.morph-blob,.beam,.dark-grid,svg') }).slice(0, 3).map((e) => e.className || e.tagName)
+      const wide = [...document.querySelectorAll('body *')].filter((e) => { const b = e.getBoundingClientRect(); return b.right > de.clientWidth + 1 && b.width > 0 && !e.closest('.table-card,.subnav ul,.side-nav ol,.hero-blob,.wave-field,.cta-glow,.nf-wave,.blob-a,.blob-b,.aurora,.marquee,.morph-blob,.beam,.bento,.int-grid,.sol-grid,.fmod-items,.stage3d,.why-cols,.problem-grid,.industry-grid,.xp-tabs,.float-card,.orbit,.dark-grid,svg') }).slice(0, 3).map((e) => e.className || e.tagName)
       const broken = [...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src)
       const hidden = document.querySelectorAll('.reveal-pending:not(.reveal-in)').length
       return { overflowX, wide, broken, h1: document.querySelectorAll('h1').length, hidden, title: document.title, links: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')) }

@@ -1,6 +1,6 @@
 /**
  * Single source of truth for all site copy.
- * Every string here is taken verbatim from the original distrofusion.com.
+ * Copy came verbatim from the original distrofusion.com; sections marked OWNER REVIEW follow the owners' review sheet.
  * This file is design-agnostic: changing presentation must never require editing it.
  */
 
@@ -22,7 +22,14 @@ export type IconName =
   | 'integrations' | 'security'
 
 export const NAV = {
-  product: { label: 'Product', to: '/product' },
+  product: {
+    label: 'Product',
+    to: '/product',
+    children: [
+      { label: 'Product Overview', to: '/product' },
+      { label: 'Wholesale and Shopify', to: '/#shopify' },
+    ],
+  },
   solutions: {
     label: 'Solutions',
     to: '/solutions',
@@ -33,33 +40,26 @@ export const NAV = {
   },
   features: { label: 'Features', to: '/features' },
   pricing: { label: 'Pricing', to: '/pricing' },
-  resources: {
-    label: 'Resources',
-    children: [
-      { label: 'Help Center', soon: true },
-      { label: 'Blog', soon: true },
-      { label: 'FAQ', to: '/pricing#faq' },
-      { label: 'Product Updates', soon: true },
-    ] as { label: string; to?: string; soon?: boolean }[],
-  },
+  // Blog, Help Center and Product Updates stay hidden until they are published
+  faq: { label: 'FAQ', to: '/pricing#faq' },
   about: { label: 'About', to: '/about' },
   contact: { label: 'Contact', to: '/contact' },
   cta: { label: 'Book a Demo', to: '/book-demo' },
+  // OWNER REVIEW: confirm the production login URL before launch
+  login: { label: 'Log in', href: 'https://app.distrofusion.com' },
 }
 
 export const FOOTER = {
   blurb:
     'The intelligent operating platform built for wholesalers, food distributors, importers, and growing multi-location businesses.',
-  social: [
-    { label: 'Twitter', href: 'https://twitter.com/' },
-    { label: 'LinkedIn', href: 'https://linkedin.com/' },
-    { label: 'YouTube', href: 'https://youtube.com/' },
-  ],
+  // Generic twitter/linkedin/youtube homepages removed; add the real profiles here when they exist
+  social: [] as { label: 'Twitter' | 'LinkedIn' | 'YouTube'; href: string }[],
   columns: [
     {
       title: 'Product',
       links: [
         { label: 'Features', to: '/features' },
+        { label: 'Wholesale and Shopify', to: '/#shopify' },
         { label: 'Inventory', to: '/features#inventory' },
         { label: 'Wholesale Sales', to: '/features#sales' },
         { label: 'Warehouse', to: '/features#warehouse' },
@@ -78,19 +78,12 @@ export const FOOTER = {
       ],
     },
     {
-      title: 'Resources',
-      links: [
-        { label: 'Blog', soon: true },
-        { label: 'Help Center', soon: true },
-        { label: 'FAQ', to: '/pricing#faq' },
-        { label: 'Product Updates', soon: true },
-      ] as { label: string; to?: string; soon?: boolean }[],
-    },
-    {
       title: 'Company',
       links: [
         { label: 'About', to: '/about' },
         { label: 'Contact', to: '/contact' },
+        { label: 'FAQ', to: '/pricing#faq' },
+        { label: 'Log in', href: 'https://app.distrofusion.com' },
       ],
     },
     {
@@ -101,7 +94,7 @@ export const FOOTER = {
         { label: 'Security', to: '/about#security' },
       ],
     },
-  ],
+  ] as { title: string; links: { label: string; to?: string; href?: string }[] }[],
   copyright: '© 2026 DistroFusion. All rights reserved.',
   tagline: 'Built for wholesalers, distributors, and importers worldwide.',
 }
@@ -109,10 +102,10 @@ export const FOOTER = {
 /* ───────────────────────── HOME ───────────────────────── */
 
 export const HOME = {
-  eyebrow: 'Built for wholesalers, food distributors, importers, suppliers, and growing multi-location businesses.',
-  h1Lead: 'Run Your Distribution Business From ',
-  h1Accent: 'One Intelligent Platform',
-  lead: 'DistroFusion brings inventory, purchasing, wholesale sales, warehouse operations, delivery, customer management, and reporting into one connected system.',
+  eyebrow: 'Built for Small & Growing Distributors.',
+  h1Lead: 'Simplify Your Distribution. ',
+  h1Accent: 'Grow Your Business.',
+  lead: 'Manage inventory, purchasing, wholesale orders, Shopify sales, warehouse operations, deliveries and payments — all from one powerful platform.',
   dashboard: {
     url: 'app.distrofusion.com/dashboard',
     nav: ['Dashboard', 'Inventory', 'Orders', 'Deliveries', 'Finance'],
@@ -125,9 +118,11 @@ export const HOME = {
   problems: {
     title: 'Distribution Operations Become Difficult When Every Team Uses a Different System',
     items: [
-      { title: 'Inventory Confusion', text: "Sales sells what the warehouse doesn't have. Stock levels are always a guess." },
+      { title: 'Disconnected Inventory', text: "Wholesale, Shopify, and the warehouse each see different stock, so you sell what you don't have." },
       { title: 'Slow Order Processing', text: 'Manual entry and re-keying between systems create delays and costly errors.' },
       { title: 'Batch and Expiry Risk', text: 'Product is lost or recalled due to poor rotation and missing lot records.' },
+      { title: 'Inefficient Delivery Planning', text: 'Delivery runs planned by hand waste time and lead to missed drops.' },
+      { title: 'Unpaid Invoices', text: 'Without a clear view of who owes what, follow-ups slip and payments arrive late.' },
       { title: 'Limited Business Visibility', text: 'No clear view of real margins, delivery performance, or outstanding balances.' },
     ],
   },
@@ -135,6 +130,19 @@ export const HOME = {
     title: 'One Platform. Every Distribution Workflow Connected.',
     text: 'From first purchase order to final payment — DistroFusion manages the entire cycle.',
     steps: ['Purchase', 'Receive Inventory', 'Manage Batches', 'Create Sales Order', 'Pick and Pack', 'Deliver', 'Invoice', 'Collect Payment'],
+    // OWNER REVIEW: short explanation per stage. `shot` / `video` hold a path under /public/screens/ once approved
+    // screenshots exist; the panel hides the media slot until then.
+    details: [
+      { text: 'Create purchase orders with multiple line items and follow each one from approval to receipt.' },
+      { text: 'Receive stock against the purchase order and confirm what arrived.' },
+      { text: 'Record batch and expiry dates for every product you receive.' },
+      { text: 'Enter wholesale orders quickly, with each customer’s own pricing.' },
+      { text: 'Digital pick lists guide your warehouse team through picking and packing.' },
+      { text: 'Group orders into delivery runs and confirm each drop.' },
+      { text: 'Generate invoices for fulfilled orders.' },
+      { text: 'Record payments and see every outstanding balance.' },
+    ] as { text: string; shot?: string; video?: string }[],
+    hint: 'Select a stage to see what happens there.',
   },
   modules: {
     title: 'Everything Your Distribution Team Needs',
@@ -156,23 +164,51 @@ export const HOME = {
     text: 'DistroFusion serves a wide range of wholesale and distribution operations across industries.',
     items: [
       { title: 'Food and Grocery Distributors', text: 'Manage batches, expiry, and multi-store delivery seamlessly.' },
-      { title: 'Indian and Ethnic Food Distributors', text: 'Handle import tracking, specialty SKUs, and wholesale accounts.' },
+      { title: 'Indian and Ethnic Food Distributors', text: 'Handle specialty SKUs and wholesale accounts.' },
       { title: 'Importers and Wholesalers', text: 'Track landed costs, supplier orders, and B2B sales in one place.' },
-      { title: 'Beverage Distributors', text: 'Route-based delivery, deposit tracking, and account management.' },
-      { title: 'Consumer-Product Distributors', text: 'High-volume order processing with accurate batch records.' },
-      { title: 'Restaurant Suppliers', text: 'Scheduled deliveries, standing orders, and custom pricing tiers.' },
-      { title: 'Multi-Location Retailers', text: 'Stock visibility across every location, synchronized in real time.' },
       { title: 'Shopify Businesses', text: 'Connect your storefront inventory directly to your warehouse.' },
+      { title: 'Consumer-Product Distributors', text: 'High-volume order processing with accurate batch records.' },
+      { title: 'Restaurant Suppliers', text: 'Scheduled deliveries and custom pricing tiers.' },
+      { title: 'Multi-Location Retailers', text: 'Stock visibility across every location, synchronized in real time.' },
+      { title: 'Beverage Distributors', text: 'Route-based delivery and account management.' },
     ],
   },
+  // OWNER REVIEW: new homepage sections requested in the review sheet
+  shopify: {
+    title: 'Wholesale and Shopify. One Connected Inventory.',
+    text: 'Wholesale customers and Shopify stores draw from the same stock, so every order is counted once.',
+    points: [
+      'Centralized inventory',
+      'Shopify order synchronization',
+      'Wholesale order management',
+      'Inventory reservations',
+      'Online and offline order fulfillment',
+      'Multiple Shopify stores, where supported',
+    ],
+    diagram: { left: 'Wholesale customers', right: 'Shopify stores', hub: 'DistroFusion', hubSub: 'One inventory' },
+    // screenshots of Shopify order management go here once approved: { src, alt }
+    shots: [] as { src: string; alt: string }[],
+  },
+  mobileOps: {
+    title: 'Warehouse and Driver Operations',
+    text: 'Mobile-friendly tools for the people on the warehouse floor and on the road.',
+    groups: [
+      { title: 'Warehouse Operations', points: ['Barcode scanning', 'Inventory lookup', 'Purchase order receiving', 'Batch and expiry tracking', 'Picking and packing'] },
+      { title: 'Driver Operations', points: ['Assigned delivery runs', 'Customer delivery information', 'Navigation', 'Delivery confirmation', 'Proof of delivery'] },
+    ],
+    // phone screenshots go here once approved: { src, alt }. No native-app claim until the apps ship.
+    shots: [] as { src: string; alt: string }[],
+  },
   why: {
-    title: 'Why Distribution Teams Choose DistroFusion',
+    title: 'Built by Distributors. For Distributors.',
     imageAlt: 'Distribution warehouse workflow — purchasing, receiving, picking, and delivering',
     items: [
-      { title: 'Built Around Real Operations', text: 'Every workflow in DistroFusion maps directly to how distribution businesses actually work — purchasing, receiving, picking, delivering, and collecting. No abstract modules. No unnecessary complexity.' },
-      { title: 'Start Small and Grow', text: 'Begin with what you need today. Add warehouses, teams, and integrations as your business scales. Your plan grows with you — no re-implementation required.' },
-      { title: 'One Source of Truth', text: 'Inventory, orders, customers, finances — all connected. When a sale is made, stock updates. When a delivery is confirmed, invoicing follows. No manual reconciliation between systems.' },
-      { title: 'Mobile-Friendly Operations', text: "Warehouse staff scan on mobile. Drivers confirm deliveries from the road. Managers review dashboards from anywhere. DistroFusion is designed for people who aren't always at a desk." },
+      { title: 'Built From Real Distribution Experience', text: 'Every workflow in DistroFusion maps directly to how distribution businesses actually work — purchasing, receiving, picking, delivering, and collecting. No abstract modules. No unnecessary complexity.' },
+      { title: 'Designed for Small and Growing Distributors', text: 'Begin with what you need today. Add warehouses, teams, and integrations as your business scales. Your plan grows with you — no re-implementation required.' },
+      { title: 'Wholesale and Shopify in One Platform', text: 'Wholesale orders and Shopify orders draw from one inventory, so every unit is counted once.' },
+      { title: 'Batch and Expiry Management', text: 'Track batches and expiry dates, and see what needs to move first.' },
+      { title: 'Complete Purchase-to-Payment Workflow', text: 'Inventory, orders, customers, finances — all connected. When a sale is made, stock updates. When a delivery is confirmed, invoicing follows. No manual reconciliation between systems.' },
+      { title: 'Warehouse and Delivery Operations', text: "Warehouse staff and drivers get mobile-friendly tools. Managers review dashboards from anywhere. DistroFusion is designed for people who aren't always at a desk." },
     ],
   },
   steps: {
@@ -186,9 +222,10 @@ export const HOME = {
   },
   integrations: {
     title: 'Connects With Your Existing Tools',
-    text: 'Shopify and email integrations are available now. More integrations launching soon.',
+    text: 'Shopify and email integrations are available now.',
     available: 'Available',
     soon: 'Coming Soon',
+    upcomingTitle: 'Upcoming integrations',
     items: [
       { key: 'shopify', title: 'Shopify', text: 'Sync inventory and orders with your Shopify storefront.', available: true },
       { key: 'email', title: 'Email', text: 'Send invoices, order confirmations, and notifications.', available: true },
@@ -203,8 +240,7 @@ export const HOME = {
   pricing: {
     title: 'Simple Pricing for Growing Businesses',
     text: 'Start small and upgrade as your operations grow.',
-    popular: 'MOST POPULAR',
-    cta: 'Book a Demo',
+    cta: 'Request Pricing',
     more: 'View full pricing details',
   },
 }
@@ -235,7 +271,7 @@ export const PLANS_FALLBACK: Plan[] = [
   {
     id: 'enterprise', name: 'Enterprise', description: 'For multi-warehouse operations and large teams',
     limits: { products: null, users: null, b2bCustomers: null, warehouses: null, shopifyStores: null },
-    features: ['Everything in Growth', 'Unlimited products & users', 'Multi-warehouse support', 'Custom integrations', 'API access & webhooks', 'Dedicated support', 'Custom onboarding'],
+    features: ['Everything in Growth', 'Custom limits on products & users', 'Multi-warehouse support', 'Custom integrations', 'API access & webhooks', 'Dedicated support', 'Custom onboarding'],
   },
 ]
 
@@ -247,8 +283,7 @@ export const PRICING = {
   monthly: 'Monthly',
   annual: 'Annually (Save 20%)',
   contact: 'Contact us for pricing',
-  popular: 'MOST POPULAR',
-  cta: 'Book a Demo',
+  cta: 'Request Pricing',
   comparisonTitle: 'Full Feature Comparison',
   featureCol: 'Feature',
   limitsHeading: 'Limits',
@@ -273,7 +308,8 @@ export const PRICING = {
     { label: 'Priority Support', starter: false, growth: true, enterprise: true },
     { label: 'Dedicated Support', starter: false, growth: false, enterprise: true },
   ],
-  unlimited: 'Unlimited',
+  unlimited: 'Custom',
+  limitsNote: 'Limits',
   faqTitle: 'Frequently Asked Questions',
   faq: [
     { q: 'Is there a free trial?', a: 'Yes. You can start a free trial with full access to all features. No credit card required to get started.' },

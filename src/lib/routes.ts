@@ -30,7 +30,7 @@ export const ROUTES: RouteMeta[] = [
     path: '/',
     title: 'DistroFusion | Wholesale + Shopify Inventory Software for Small Distributors',
     description:
-      'DistroFusion brings inventory, purchasing, wholesale sales, warehouse, delivery, and reporting into one connected platform for distributors and wholesalers.',
+      'Simplify your distribution and grow your business. Manage inventory, purchasing, wholesale orders, Shopify sales, warehouse operations, deliveries and payments in one platform built for small and growing distributors.',
     jsonLd: [org, website],
   },
   {

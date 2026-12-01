@@ -4,7 +4,7 @@ import { m, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform
 import {
   ArrowRight, Boxes, CalendarClock, ChartNoAxesCombined, Check, Code2, Mail, MessageCircle, MessageSquare, Minus,
   PackageSearch, ReceiptText, ScanBarcode, ShieldCheck, ShoppingBag, Store, Truck, Warehouse, BookOpenCheck, CreditCard,
-  Plug, type LucideIcon,
+  Plug, PackageOpen, type LucideIcon,
 } from 'lucide-react'
 import { CTA, type IconName } from '../content'
 import { useIsoLayoutEffect, useReveal } from '../lib/hooks'
@@ -48,7 +48,7 @@ export function AppLink({ to, children, className, onClick, ...rest }: {
       </a>
     )
   }
-  return <Link to={to} className={className} onClick={onClick} {...rest}>{children}</Link>
+  return <Link to={to} className={className} onClick={onClick} viewTransition {...rest}>{children}</Link>
 }
 
 type Variant = 'primary' | 'dark' | 'light' | 'outline' | 'outline-light' | 'ghost'
@@ -237,38 +237,17 @@ export function WaveDivider({ color, flip = false, tint = '#2563EB', deep = '#1E
   )
 }
 
-/** Infinite marquee ticker (CSS only). Decorative duplicate of existing words; hidden from assistive tech. */
+/** The purchase-to-payment chain as a looping conveyor (CSS only). Order is meaningful, so steps are joined by arrows. Decorative duplicate of existing words; hidden from assistive tech. */
 export function Marquee({ items }: { items: string[] }) {
   const row = (k: string) => (
     <ul className="marquee-row" key={k}>
-      {items.map((t) => (<li key={t + k}><span className="marquee-dot" />{t}</li>))}
+      {items.map((t) => (<li key={t + k}>{t}<ArrowRight className="marquee-arrow" size={18} strokeWidth={2} /></li>))}
     </ul>
   )
   return (
     <div className="marquee" aria-hidden="true">
       <div className="marquee-track">{row('a')}{row('b')}</div>
     </div>
-  )
-}
-
-/** Organic blob that slowly morphs between two shapes (Blobmaker/Haikei-style path, SMIL animate). Static when reduced motion. */
-const BLOB_A = 'M421 77C486 124 520 221 481 300C442 379 330 436 238 424C146 412 74 331 78 243C82 155 162 59 252 38C318 23 356 30 421 77Z'
-const BLOB_B = 'M437 108C492 171 489 267 437 337C385 407 285 451 202 417C119 383 52 271 85 189C118 107 220 53 305 52C390 51 382 45 437 108Z'
-export function MorphBlob({ className = '' }: { className?: string }) {
-  const [animate, setAnimate] = useState(false)
-  useEffect(() => { setAnimate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches) }, [])
-  return (
-    <svg className={`morph-blob ${className}`} viewBox="0 0 520 480" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="mb-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3B82F6" stopOpacity=".38" />
-          <stop offset="1" stopColor="#FF3C00" stopOpacity=".16" />
-        </linearGradient>
-      </defs>
-      <path d={BLOB_A} fill="url(#mb-g)">
-        {animate && <animate attributeName="d" dur="14s" repeatCount="indefinite" values={`${BLOB_A};${BLOB_B};${BLOB_A}`} calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" />}
-      </path>
-    </svg>
   )
 }
 
@@ -336,6 +315,32 @@ export function TraceRail({ children, className = '' }: { children: ReactNode; c
     <div ref={ref} className={`trace ${className}`}>
       <span className="trace-rail" aria-hidden="true"><m.span className="trace-fill" style={reduce ? { scaleY: 1 } : { scaleY }} /></span>
       {children}
+    </div>
+  )
+}
+
+/** Orbiting hub for the integrations (port of Magic UI "Orbiting Circles", MIT — see THIRD_PARTY_NOTICES.md).
+ *  Live integrations ride the inner ring, coming-soon ones the outer ring (reverse direction). Decorative; names live in the grid below. */
+export function OrbitStage({ items }: { items: { key: string; title: string; available: boolean }[] }) {
+  const live = items.filter((i) => i.available)
+  const soon = items.filter((i) => !i.available)
+  const ring = (list: typeof items, radius: number, duration: number, reverse: boolean, offset: number) =>
+    list.map((it, i) => {
+      const Icon = INTEGRATION_ICONS[it.key]
+      const style = { '--angle': (360 / list.length) * i + offset, '--radius': radius, '--duration': duration, animationDirection: reverse ? 'reverse' : 'normal' } as CSSProperties
+      return (
+        <span key={it.key} className={`orbit-item ${it.available ? 'is-live' : ''}`} style={style}>
+          <Icon size={20} strokeWidth={1.75} />
+        </span>
+      )
+    })
+  return (
+    <div className={`orbit ${soon.length ? '' : 'is-compact'}`} aria-hidden="true">
+      <span className="orbit-ring" style={{ '--radius': 92 } as CSSProperties} />
+      {soon.length > 0 && <span className="orbit-ring" style={{ '--radius': 176 } as CSSProperties} />}
+      <span className="orbit-hub"><PackageOpen size={30} strokeWidth={2.2} /></span>
+      {ring(live, 92, 24, false, 0)}
+      {ring(soon, 176, 44, true, 20)}
     </div>
   )
 }

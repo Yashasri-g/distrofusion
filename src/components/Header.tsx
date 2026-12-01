@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { AnimatePresence, m } from 'motion/react'
+import { AnimatePresence, m, useDragControls } from 'motion/react'
 import { ChevronDown, Menu, PackageOpen, X } from 'lucide-react'
 import { NAV } from '../content'
 import { Button } from './ui'
@@ -61,7 +61,7 @@ function Dropdown({ label, to, items, id }: { label: string; to?: string; items:
             initial={{ opacity: 0, y: 8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
+            transition={{ type: 'spring', bounce: 0, duration: 0.28 }}
           >
             {items.map((it) => (
               <li key={it.label}>
@@ -84,6 +84,7 @@ export function Header() {
   const [mobile, setMobile] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const drag = useDragControls()
   const { pathname, hash } = useLocation()
 
   useEffect(() => {
@@ -116,20 +117,21 @@ export function Header() {
   }, [mobile])
 
   return (
-    <header className={`site-header ${scrolled ? 'is-scrolled' : ''} ${mobile ? 'is-open' : ''}`}>
+    <header className={`site-header on-dark ${scrolled ? 'is-scrolled' : ''} ${mobile ? 'is-open' : ''}`}>
       <div className="container header-inner">
         <Logo />
         <nav className="nav-desktop" aria-label="Primary">
           <ul>
-            <li className="nav-item"><NavLink to={NAV.product.to} className="nav-link">{NAV.product.label}</NavLink></li>
+            <Dropdown id="menu-product" label={NAV.product.label} to={NAV.product.to} items={NAV.product.children} />
             <Dropdown id="menu-solutions" label={NAV.solutions.label} to={NAV.solutions.to} items={NAV.solutions.children} />
             <li className="nav-item"><NavLink to={NAV.features.to} className="nav-link">{NAV.features.label}</NavLink></li>
             <li className="nav-item"><NavLink to={NAV.pricing.to} className="nav-link">{NAV.pricing.label}</NavLink></li>
-            <Dropdown id="menu-resources" label={NAV.resources.label} items={NAV.resources.children} />
+            <li className="nav-item"><NavLink to={NAV.faq.to} className="nav-link">{NAV.faq.label}</NavLink></li>
             <li className="nav-item"><NavLink to={NAV.about.to} className="nav-link">{NAV.about.label}</NavLink></li>
             <li className="nav-item"><NavLink to={NAV.contact.to} className="nav-link">{NAV.contact.label}</NavLink></li>
           </ul>
         </nav>
+        <a className="nav-login" href={NAV.login.href}>{NAV.login.label}</a>
         <div className="header-cta"><Button to={NAV.cta.to} size="md">{NAV.cta.label}</Button></div>
         <button
           ref={toggle}
@@ -155,14 +157,28 @@ export function Header() {
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              initial={{ opacity: 0, y: -12 }}
+              initial={{ opacity: 0, y: -24 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+              exit={{ opacity: 0, y: -24 }}
+              transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
+              drag="y"
+              dragControls={drag}
+              dragListener={false}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0.6, bottom: 0.06 }}
+              onDragEnd={(_, info) => {
+                // Project where the flick is headed, not where it was released
+                if (info.offset.y + info.velocity.y * 0.25 < -60) close()
+              }}
             >
               <nav aria-label="Mobile">
                 <ul>
-                  <li><Link to={NAV.product.to} onClick={close}>{NAV.product.label}</Link></li>
+                  <li>
+                    <Link to={NAV.product.to} onClick={close}>{NAV.product.label}</Link>
+                    <ul className="sub">
+                      <li><Link to="/#shopify" onClick={close}>Wholesale and Shopify</Link></li>
+                    </ul>
+                  </li>
                   <li>
                     <Link to={NAV.solutions.to} onClick={close}>{NAV.solutions.label}</Link>
                     <ul className="sub">
@@ -171,21 +187,14 @@ export function Header() {
                   </li>
                   <li><Link to={NAV.features.to} onClick={close}>{NAV.features.label}</Link></li>
                   <li><Link to={NAV.pricing.to} onClick={close}>{NAV.pricing.label}</Link></li>
-                  <li>
-                    <span className="group-label">{NAV.resources.label}</span>
-                    <ul className="sub">
-                      {NAV.resources.children.map((c) => (
-                        <li key={c.label}>
-                          {c.to ? <Link to={c.to} onClick={close}>{c.label}</Link> : <span className="is-soon" aria-disabled="true">{c.label}<em>Soon</em></span>}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
+                  <li><Link to={NAV.faq.to} onClick={close}>{NAV.faq.label}</Link></li>
                   <li><Link to={NAV.about.to} onClick={close}>{NAV.about.label}</Link></li>
                   <li><Link to={NAV.contact.to} onClick={close}>{NAV.contact.label}</Link></li>
+                  <li><a href={NAV.login.href} onClick={close}>{NAV.login.label}</a></li>
                 </ul>
               </nav>
               <Button to={NAV.cta.to} block size="lg" onClick={close}>{NAV.cta.label}</Button>
+              <div className="sheet-grabber" aria-hidden="true" onPointerDown={(e) => drag.start(e)}><span /></div>
             </m.div>
           </>
         )}

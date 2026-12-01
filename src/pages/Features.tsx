@@ -1,14 +1,26 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { FEATURES as F } from '../content'
 import { useScrollSpy } from '../lib/hooks'
-import { CheckIcon, CtaBand, ModuleIcon, PageHero, Picture, Reveal, Tilt } from '../components/ui'
+import { CheckIcon, ClipReveal, CtaBand, ModuleIcon, PageHero, Picture, Reveal, Tilt } from '../components/ui'
+import Warehouse3D from '../components/Warehouse3D'
 
 export default function Features() {
   const ids = useMemo(() => F.modules.map((m) => m.id), [])
   const active = useScrollSpy(ids)
+  // keep the active pill in view as you scroll (the bar scrolls horizontally on phones)
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>('.subnav ul')
+    const el = bar?.querySelector<HTMLElement>('a.is-active')
+    if (!bar || !el) return
+    bar.scrollTo({ left: el.offsetLeft - bar.clientWidth / 2 + el.clientWidth / 2, behavior: 'smooth' })
+  }, [active])
   return (
     <>
-      <PageHero title={F.title} text={F.text} className="is-centered" />
+      <PageHero
+        title={F.title}
+        text={F.text}
+        aside={<Warehouse3D poster="inventory" posterAlt={F.modules[0].imgAlt} />}
+      />
       <div className="subnav-wrap">
         <nav className="subnav" aria-label="Feature modules">
           <ul className="container">
@@ -38,7 +50,7 @@ export default function Features() {
               </ul>
             </Reveal>
             <Reveal delay={120} className="fmod-media">
-              <Tilt max={4}><div className="media-frame"><Picture name={m.img} alt={m.imgAlt} priority={n === 0} sizes="(min-width: 1024px) 520px, 92vw" /></div></Tilt>
+              <Tilt max={4}><ClipReveal><div className="media-frame"><Picture name={m.img} alt={m.imgAlt} sizes="(min-width: 1024px) 520px, 92vw" /></div></ClipReveal></Tilt>
             </Reveal>
           </section>
         ))}
