@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://distrofusion.com/sitemap.xml
